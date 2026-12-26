@@ -40,10 +40,10 @@ header p{margin-top:8px;max-width:46ch}
 #tabs{display:flex;flex-wrap:wrap;gap:8px}#tabs button{min-height:44px;padding:6px 14px;border-radius:12px;border:2px solid var(--line);background:none;cursor:pointer}#tabs button[aria-pressed=true]{background:var(--honey);border-color:var(--honey);color:var(--dark);font-weight:600}
 #q,#eff{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 12px}#q{flex:1 1 180px}#max{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 10px}#quest{width:20px;height:20px;accent-color:var(--blue)}label.row{gap:8px}
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
-.card{border:2px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}.card svg{max-width:100%;align-self:center}.card ul{margin:0;padding-left:18px;font-size:15px}.card .foot{margin-top:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}.card.on{border-color:var(--honey)}
+.card{border:2px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}.card svg{max-width:100%;align-self:center}.card ul{margin:0;padding-left:18px;font-size:15px}.card .foot{margin-top:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}.req{flex:1 1 100%;font-size:15px;font-weight:500}.card.on{border-color:var(--honey)}
 .tag{font-size:14px;background:var(--comb);border-radius:8px;padding:2px 8px}
 @media(max-width:800px){#main{grid-template-columns:minmax(0,1fr)}}
-dialog{border:0;border-radius:20px;padding:20px;width:min(400px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}dialog::backdrop{background:#1f1509a0}dialog form{display:grid;gap:14px}dialog label{display:grid;gap:4px}dialog select{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);padding:0 10px;width:100%}textarea{font:14px/1.45 ui-monospace,Consolas,monospace;color:inherit;width:100%;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:10px;resize:vertical;overflow-wrap:anywhere}#ioe:empty,#msg:empty{display:none}#eg{width:22px;height:22px}
+dialog{border:0;border-radius:20px;padding:20px;width:min(400px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}dialog::backdrop{background:#1f1509a0}dialog form{display:grid;gap:14px}dialog label{display:grid;gap:4px}dialog select{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);padding:0 10px;width:100%}textarea{font:14px/1.45 ui-monospace,Consolas,monospace;color:inherit;width:100%;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:10px;resize:vertical;overflow-wrap:anywhere}#chk:empty,#ioe:empty,#msg:empty{display:none}#eg{width:22px;height:22px}
 footer{background:var(--comb);padding-block:20px;font-size:15px}footer a{color:inherit}
 </style>
 <main class="in" id="main"><div id="left"><p id="note"></p>
@@ -57,6 +57,7 @@ footer{background:var(--comb);padding-block:20px;font-size:15px}footer a{color:i
 <div id="right"><section><h2 id="sum"></h2><div id="tally" style="margin-top:8px"></div></section>
 <h2>Hive Combos</h2><div id="tabs"></div>
 <div class="row"><input id="q" type="search" placeholder="Search a combo, bee or effect" aria-label="Search combos"><select id="eff" aria-label="Filter by effect"></select><label class="row"><input type="checkbox" id="quest"> Beesmas quests only</label></div>
+<p id="chk" class="s" role="status"></p>
 <div id="list"></div></div></main>
 <dialog id="ed"><form method="dialog"><h2 id="et"></h2><label>Bee<select id="eb"></select></label><label class="row" style="display:flex"><input type="checkbox" id="eg"> Gifted</label><label>Mutation<select id="em"></select></label><div class="row"><button class="b p" value="ok">Save</button><button class="b" value="no">Cancel</button></div></form></dialog>
 <dialog id="io"><form method="dialog"><h2 id="iot"></h2><p id="ioh"></p><textarea id="ios" rows="7" spellcheck="false" autocapitalize="off" aria-label="Hive string"></textarea><p id="ioe" role="status"></p><div class="row"><button class="b p" id="iog" type="button"></button><button class="b" value="no">Close</button></div></form></dialog>
@@ -384,13 +385,14 @@ function swapsFor(hive, placed) {
 }
 
 // Finds a spot for every combo in the list with as few swaps as it can in the time given.
-function layout(hive, list, ms = 400, seed = null) {
+// With first set it stops at the first layout that works.
+function layout(hive, list, ms = 400, seed = null, first = false) {
   if (!enough(hive, list)) return { error: 'bees' };
   const opts = list.map(c => { const q = needs(c); return { c, ps: placements(hive, c).map(cells => ({ cells, miss: cells.filter((x, k) => !fits(hive[x], q[k])).length })).sort((a, b) => a.miss - b.miss) }; });
   let best = seed ? swapsFor(hive, seed) : null;
   const end = performance.now() + ms, used = new Uint8Array(50), placed = [];
   const go = (left, miss) => {
-    if (performance.now() > end || (best && Math.ceil(miss / 2) >= best.steps.length)) return;
+    if (performance.now() > end || (first && best) || (best && Math.ceil(miss / 2) >= best.steps.length)) return;
     if (!left.length) { const s = swapsFor(hive, placed.slice()); if (s && (!best || s.steps.length < best.steps.length)) best = s; return; }
     let pick = null;
     for (const o of left) { const ps = o.ps.filter(p => p.cells.every(x => !used[x])); if (!ps.length) return; if (!pick || ps.length < pick.ps.length) pick = { o, ps }; }
@@ -403,6 +405,31 @@ function layout(hive, list, ms = 400, seed = null) {
   };
   go(opts, 0);
   return best || { error: 'space' };
+}
+
+// Finds the fewest combos of the plan that must go so c can join it. placed is the plan's current layout.
+// Returns { out: combos to remove, seed: a layout that works without them }.
+function clash(hive, placed, c) {
+  const plan = placed.map(p => p.c), size = l => l.reduce((n, x) => n + x.slots.length, 0);
+  let best = null;
+  for (const cells of placements(hive, c)) {
+    const out = placed.filter(p => p.cells.some(x => cells.includes(x))), stay = placed.filter(p => !out.includes(p));
+    if (best && out.length > best.out.length) continue;
+    while (stay.length && !enough(hive, [...stay.map(p => p.c), c])) {
+      let k = stay.findIndex((_, j) => enough(hive, [...stay.filter((_, i) => i !== j).map(p => p.c), c]));
+      if (k < 0) k = stay.findIndex(p => p.c.slots.some(s => c.slots.some(q => q.b === s.b)));
+      out.push(...stay.splice(Math.max(k, 0), 1));
+    }
+    const o = out.map(p => p.c);
+    if (!best || o.length < best.out.length || (o.length === best.out.length && size(o) < size(best.out))) best = { out: o, seed: [...stay, { c, cells }] };
+    if (!o.length) return best;
+  }
+  if (!best) return null;
+  const filled = hive.filter(Boolean).length, tryOut = (out, ms) => { const l = [...plan.filter(x => !out.includes(x)), c]; if (size(l) > filled) return null; const r = layout(hive, l, ms, null, true); return r.error ? null : { out, seed: r.placed }; };
+  const all = tryOut([], 120); if (all) return all;
+  if (best.out.length > 1) for (const p of plan) { const r = tryOut([p], 40); if (r) return r; }
+  if (best.out.length > 2) for (let i = 0; i < plan.length; i++) for (let j = 0; j < i; j++) { const r = tryOut([plan[i], plan[j]], 25); if (r) return r; }
+  return best;
 }
 
 // Tries many random packings and keeps the one with the most combos, then the fewest swaps.
@@ -459,7 +486,7 @@ const EFF = [['', 'Any effect'], ['pollen', 'Pollen'], ['blue', 'Blue'], ['red',
 const SAMPLE = `Vector* Hasty Shocked* Lion Vector Stubborn Bomber* Basic* Fuzzy Music* Honey Cool Brave Demo Bumble Bubble* Bucko Rad Riley* Shy Frosty Ninja* Commander Exhausted Rage Looker Spicy* Tabby* Baby Carpenter Diamond* Bomber Rascal Demon* Tadpole Buoyant* Precise Photon* Bumble Bubble Honey* Cool* Brave Fire Demon Puppy* Diamond Bomber* Basic Spicy`;
 const parse = t => t.split(' ').map(x => ({ b: x.replace('*', ''), g: x.endsWith('*'), m: '' }));
 let st = { hive: parse(SAMPLE), sample: true, plan: [], tab: 'can', view: 'now', q: '', eff: '', quest: false, max: 99, unsure: [] };
-let res = null, stat = [], act = [], editing = -1;
+let res = null, stat = [], act = [], clashes = {}, clashKey = '', run = 0, editing = -1;
 
 
 // --- drawing ---
@@ -490,13 +517,26 @@ function shape(c) {
 // --- results ---
 function recount() { act = activeCombos(st.hive); const on = new Set(act.map(a => a.c.id)); stat = COMBOS.map(c => on.has(c.id) ? { lack: [], swaps: 0, on: true } : check(st.hive, c)); }
 const inTab = (t, s) => t === 'all' || (t === 'on' ? s.on : t === 'can' ? !s.on && !s.lack.length : s.lack.length === 1);
+// Works out, a few cards at a time, which combos would push another one out of the plan.
+const gone = id => (clashes[id] ? clashes[id].out : []);
+function findClashes() {
+  const key = JSON.stringify([st.hive, res && res.placed.map(p => [p.c.id, p.cells])]); if (key === clashKey) return;
+  clashKey = key; clashes = {}; const me = ++run, placed = res ? res.placed : [];
+  if (!st.plan.length) { $('chk').textContent = ''; return; }
+  const todo = COMBOS.filter(c => !stat[c.id].lack.length && !st.plan.includes(c.id)); $('chk').textContent = 'Checking which combos clash with your plan…';
+  const step = () => { if (me !== run) return; const end = performance.now() + 30; while (todo.length && performance.now() < end) { const c = todo.shift(); clashes[c.id] = clash(st.hive, placed, c); }
+    if (todo.length) return setTimeout(step, 0); $('chk').textContent = ''; drawList(); };
+  setTimeout(step, 0);
+}
 function drawList() {
+  const had = document.activeElement?.closest?.('#list [data-c]')?.dataset.c;
   const names = [['can', 'Can build now'], ['on', 'Already on'], ['near', 'One bee off'], ['all', 'All']];
   $('tabs').innerHTML = names.map(([t, n]) => `<button type="button" data-t="${t}" aria-pressed="${st.tab === t}">${n} (${stat.filter(s => inTab(t, s)).length})</button>`).join('');
   const q = st.q.trim().toLowerCase(), L = COMBOS.filter(c => { const fx = c.effect.join(' ').toLowerCase(); return inTab(st.tab, stat[c.id]) && (!st.quest || c.quest) && (!st.eff || fx.includes(st.eff)) && (!q || `${c.name} ${c.mut} ${c.slots.map(s => s.b).join(' ')} ${fx}`.toLowerCase().includes(q)); })
-    .sort((a, b) => stat[a.id].lack.length - stat[b.id].lack.length || (stat[a.id].swaps || 0) - (stat[b.id].swaps || 0));
+    .sort((a, b) => stat[a.id].lack.length - stat[b.id].lack.length || gone(a.id).length - gone(b.id).length || (stat[a.id].swaps || 0) - (stat[b.id].swaps || 0));
   $('list').innerHTML = L.map(c => { const s = stat[c.id], p = st.plan.includes(c.id);
-    return `<article class="card${s.on ? ' on' : ''}"><h3>${esc(c.name)}</h3>${shape(c)}${c.mut || c.quest ? `<div class="row">${c.mut ? `<span class="tag">All need ${c.mut}</span>` : ''}${c.quest ? '<span class="tag">Beesmas quest</span>' : ''}</div>` : ''}<ul>${c.effect.map(e => `<li>${esc(e)}</li>`).join('')}</ul><div class="foot"><span>${s.on ? 'Already on' : s.lack.length ? 'Needs ' + esc(s.lack.join(', ')) : s.swaps + (s.swaps === 1 ? ' swap' : ' swaps')}</span>${s.lack.length ? '' : `<button class="b${p ? '' : ' p'}" type="button" data-c="${c.id}">${p ? 'Remove' : 'Add to plan'}</button>`}</div></article>`; }).join('') || `<p>${st.tab === 'can' ? 'Nothing to build with these bees and filters. Try "One bee off".' : 'No combos match.'}</p>`;
+    return `<article class="card${s.on ? ' on' : ''}"><h3>${esc(c.name)}</h3>${shape(c)}${c.mut || c.quest ? `<div class="row">${c.mut ? `<span class="tag">All need ${c.mut}</span>` : ''}${c.quest ? '<span class="tag">Beesmas quest</span>' : ''}</div>` : ''}<ul>${c.effect.map(e => `<li>${esc(e)}</li>`).join('')}</ul><div class="foot">${!p && gone(c.id).length ? `<span class="req">(Requires removing combo${gone(c.id).length > 1 ? 's' : ''}: ${esc(gone(c.id).map(x => x.name).join(', '))})</span>` : ''}<span>${s.on ? 'Already on' : s.lack.length ? 'Needs ' + esc(s.lack.join(', ')) : s.swaps + (s.swaps === 1 ? ' swap' : ' swaps')}</span>${s.lack.length ? '' : `<button class="b${p ? '' : ' p'}" type="button" data-c="${c.id}">${p ? 'Remove' : 'Add to plan'}</button>`}</div></article>`; }).join('') || `<p>${st.tab === 'can' ? 'Nothing to build with these bees and filters. Try "One bee off".' : 'No combos match.'}</p>`;
+  if (had) $('list').querySelector(`[data-c="${had}"]`)?.focus({ preventScroll: true });
 }
 function drawTally() {
   const n = {}; st.hive.forEach(b => { if (b) { n[b.b] ??= [0, 0]; n[b.b][0]++; if (b.g) n[b.b][1]++; } });
@@ -515,13 +555,13 @@ function drawPlan(msg) {
 }
 function drawNote() { $('wipe').hidden = !st.sample; const u = st.unsure.length; $('note').textContent = st.sample ? 'This is a sample hive. Clear it and tap slots to enter yours, or import a hive string, to replace it.' : u ? `${u} slot${u > 1 ? 's' : ''} marked ? may be wrong. Tap to check.` : !st.hive.some(Boolean) ? 'Your hive is empty. Tap a slot to add a bee, or import a hive string.' : 'Your hive. Check it against the game before spending Slot-Swappers.'; }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} }
-function draw(msg) { drawNote(); drawPlan(msg); drawHive(); drawList(); drawTally(); save(); }
+function draw(msg) { drawNote(); drawPlan(msg); drawHive(); findClashes(); drawList(); drawTally(); save(); }
 function hiveChanged() { recount(); st.plan = act.map(a => a.c.id); res = st.plan.length ? layout(st.hive, act.map(a => a.c), 100, act) : null; st.view = 'now'; draw(); }
 function toggle(id) {
   if (st.plan.includes(id)) { st.plan = st.plan.filter(x => x !== id); const keep = res.placed.filter(p => p.c.id !== id); res = st.plan.length ? layout(st.hive, st.plan.map(i => COMBOS[i]), 300, keep) : null; return draw(); }
-  const r = layout(st.hive, [...st.plan, id].map(i => COMBOS[i]), 700), n = COMBOS[id].name;
-  if (r.error) return draw(r.error === 'bees' ? `${n} needs a bee that another combo in the plan is using. Remove one to make room.` : `No space found for ${n} beside the other combos in the plan. Remove one to make room.`);
-  st.plan.push(id); res = r; st.view = 'after'; draw();
+  const k = clashes[id] || clash(st.hive, res ? res.placed : [], COMBOS[id]); if (!k) return;
+  st.plan = [...st.plan.filter(x => !k.out.some(c => c.id === x)), id]; res = layout(st.hive, st.plan.map(i => COMBOS[i]), 500, k.seed); st.view = 'after'; draw();
+  if (k.out.length) $('plan').textContent = `Removed ${k.out.map(c => c.name).join(', ')} to add ${COMBOS[id].name}. ` + $('plan').textContent;
 }
 
 // --- events ---
