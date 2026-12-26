@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hive combo finder</title>
+<meta name="claude:search" content="A Bee Swarm Simulator tool that takes the hive you enter or import, counts every bee and which are gifted, and lists the Hive Combos you can build by swapping bees you already own. Shows a honeycomb hive you can edit, a swap plan and all 204 combos. Hives can be exported and imported as a text string. Also known as a BSS hive combo checker or hive planner.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1f1509);--ink:light-dark(#2b1a05,#fff3d6);--soft:light-dark(#6a5534,#cdb78f);--honey:light-dark(#ffc926,#e2a60c);--comb:light-dark(#ffe08a,#3a270d);--line:light-dark(#ead9b0,#4d3717);--blue:light-dark(#0f63b5,#7cc0ff);--onblue:light-dark(#fff,#0c1a28);--dark:#2b1a05}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Fredoka,"Trebuchet MS",sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:600}h2{font-size:24px;line-height:1.2;font-weight:600}h3{font-size:18px;line-height:1.25;font-weight:600}
+button,select,input{font:inherit;color:inherit}[hidden]{display:none!important}
+.b{min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--ink);background:transparent;cursor:pointer;font-weight:500}
+.b.p{background:var(--blue);border-color:var(--blue);color:var(--onblue)}.b:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.s{color:var(--soft);font-size:15px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.in{max-width:1240px;margin:auto;padding-inline:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--honey);color:var(--dark);padding-block:24px}
+header .in{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:center}
+header p{margin-top:8px;max-width:46ch}
+@media(max-width:700px){header .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header><div class="in"><div><h1>Hive combo finder</h1><p>Enter your Bee Swarm Simulator hive, or import one. It counts your bees and lists the Hive Combos you can build just by swapping them around.</p></div>
+</div></header>
+
+
+
+<style>
+#main{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:32px;padding-block:24px 48px;align-items:start}
+#left{display:flex;flex-direction:column;gap:14px}#hive{width:100%;display:block;max-width:400px;margin:auto}#hive g{cursor:pointer}#hive g:focus-visible{outline:none}#hive g:focus-visible .o{stroke:var(--blue);stroke-width:6}
+#wall{background:var(--honey);border-radius:20px;padding:14px 10px}#note{background:var(--comb);border-radius:12px;padding:10px 14px}
+.seg{display:flex;border:2px solid var(--ink);border-radius:12px;overflow:hidden}.seg button{flex:1;min-height:44px;border:0;background:none;cursor:pointer;font-weight:500}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#steps{margin:0;padding-left:24px;display:grid;gap:6px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 14px;border-radius:22px;background:var(--comb);border:0;cursor:pointer}
+#right{display:flex;flex-direction:column;gap:18px}
+#tally{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 20px}#tally div{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:5px 0}#tally i{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid #0004}#tally b{margin-left:auto;font-weight:600}#tally small{font-size:14px;color:var(--soft)}
+#tabs{display:flex;flex-wrap:wrap;gap:8px}#tabs button{min-height:44px;padding:6px 14px;border-radius:12px;border:2px solid var(--line);background:none;cursor:pointer}#tabs button[aria-pressed=true]{background:var(--honey);border-color:var(--honey);color:var(--dark);font-weight:600}
+#q,#eff{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 12px}#q{flex:1 1 180px}#max{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 10px}#quest{width:20px;height:20px;accent-color:var(--blue)}label.row{gap:8px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
+.card{border:2px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}.card svg{max-width:100%;align-self:center}.card ul{margin:0;padding-left:18px;font-size:15px}.card .foot{margin-top:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}.card.on{border-color:var(--honey)}
+.tag{font-size:14px;background:var(--comb);border-radius:8px;padding:2px 8px}
+@media(max-width:800px){#main{grid-template-columns:minmax(0,1fr)}}
+dialog{border:0;border-radius:20px;padding:20px;width:min(400px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}dialog::backdrop{background:#1f1509a0}dialog form{display:grid;gap:14px}dialog label{display:grid;gap:4px}dialog select{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);padding:0 10px;width:100%}textarea{font:14px/1.45 ui-monospace,Consolas,monospace;color:inherit;width:100%;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:10px;resize:vertical;overflow-wrap:anywhere}#ioe:empty,#msg:empty{display:none}#eg{width:22px;height:22px}
+footer{background:var(--comb);padding-block:20px;font-size:15px}footer a{color:inherit}
+</style>
+<main class="in" id="main"><div id="left"><p id="note"></p>
+<div class="seg" id="view" hidden><button type="button" data-v="now">Hive now</button><button type="button" data-v="after">After swaps</button></div>
+<div id="wall"><svg id="hive" role="group" aria-label="Your hive"></svg></div>
+<p class="s">Tap a slot to fix a bee. A star means gifted, and a coloured dot is a mutation.</p>
+<div class="row"><button class="b" id="exp" type="button">Export hive</button><button class="b" id="imp" type="button">Import hive</button><button class="b" id="wipe" type="button">Clear sample</button></div><p id="msg" class="s" role="status"></p>
+<h2>Swap plan</h2><div class="row"><button class="b p" id="most" type="button">Fit as many as possible</button><button class="b" id="clear" type="button">Clear plan</button></div>
+<label class="row" for="max">Use at most <select id="max"><option value="99">any number of swaps</option><option value="1">1 swap</option><option value="3">3 swaps</option><option value="5">5 swaps</option><option value="10">10 swaps</option><option value="15">15 swaps</option></select></label>
+<p id="plan" role="status"></p><div class="chips" id="picked"></div><ol id="steps"></ol><button class="b" id="done" type="button" hidden>I've made these swaps</button></div>
+<div id="right"><section><h2 id="sum"></h2><div id="tally" style="margin-top:8px"></div></section>
+<h2>Hive Combos</h2><div id="tabs"></div>
+<div class="row"><input id="q" type="search" placeholder="Search a combo, bee or effect" aria-label="Search combos"><select id="eff" aria-label="Filter by effect"></select><label class="row"><input type="checkbox" id="quest"> Beesmas quests only</label></div>
+<div id="list"></div></div></main>
+<dialog id="ed"><form method="dialog"><h2 id="et"></h2><label>Bee<select id="eb"></select></label><label class="row" style="display:flex"><input type="checkbox" id="eg"> Gifted</label><label>Mutation<select id="em"></select></label><div class="row"><button class="b p" value="ok">Save</button><button class="b" value="no">Cancel</button></div></form></dialog>
+<dialog id="io"><form method="dialog"><h2 id="iot"></h2><p id="ioh"></p><textarea id="ios" rows="7" spellcheck="false" autocapitalize="off" aria-label="Hive string"></textarea><p id="ioe" role="status"></p><div class="row"><button class="b p" id="iog" type="button"></button><button class="b" value="no">Close</button></div></form></dialog>
+<footer><div class="in"><p>Combo list checked 26 December 2026, from <a href="https://hive-combos.mixante.workers.dev/">mixante's hive builder</a>. One bee counts for one combo, and shapes can't be turned or flipped. Fan-made, not connected to Onett or Roblox.</p></div></footer>
+
+<script>
+// Every bee: name | rarity | face colour | what its face looks like
+const BEES = Object.fromEntries(`Basic|Common|black|two tall oval eyes, small V-shaped smile
+Bomber|Rare|black|round goggles joined by a strap that runs edge to edge, no mouth
+Brave|Rare|black|slanted angry eyebrows, two flat cheek bars, small frown
+Bumble|Rare|blue|two small dot eyes and a wide curved smile with cheeks
+Cool|Rare|blue|heavy half-closed eyelids, big open laughing mouth
+Hasty|Rare|black|curled swirl-like eyes with raised brows, short dashes at the sides
+Looker|Rare|black and white|two very large tall eyes with black pupils, no mouth
+Rad|Rare|red|big sunglasses, small smirk
+Rascal|Rare|red|closed laughing eyes, big open grin
+Stubborn|Rare|black|one straight bar across the forehead, small oval eyes, flat square mouth
+Bubble|Epic|blue|two oval eyes, round O-shaped mouth
+Bucko|Epic|blue|angry eyes, spiky triangles at both cheeks, open mouth with tongue
+Commander|Epic|black|dark band across the top like a cap, thick flat eyebrows, small V mouth
+Demo|Epic|black|large square goggles that fill the width of the face, no mouth
+Exhausted|Epic|black|droopy half-closed eyes with bags, tiny flat mouth
+Fire|Epic|red|flame-shaped eyes, zigzag mouth
+Frosty|Epic|blue|snowman: half-closed eyes, carrot nose, dotted coal mouth
+Honey|Epic|black|calm eyes looking sideways, wide thin smile
+Rage|Epic|red|slanted furious eyes, big frown
+Riley|Epic|red|half-closed smug eyes, spiky triangles at both cheeks, small smile
+Shocked|Epic|black|tall narrow eyes, long open screaming mouth
+Baby|Legendary|black|two small round eyes with a blush blob beside each (can look dark), tiny nose dot, tiny smile
+Carpenter|Legendary|black and white|large white eyes with black pupils, pencil at the left side, small smile
+Demon|Legendary|red|curved evil eyes, jagged fanged mouth
+Diamond|Legendary|blue|two tall four-pointed diamond eyes, V smile
+Lion|Legendary|black|angry eyes, cat nose and muzzle with whisker dots
+Music|Legendary|black|the eyes are music notes, long curved smile
+Ninja|Legendary|blue|a wide mask band with two slit eyes, no mouth
+Shy|Legendary|red|two tiny dots with red diagonal blush lines
+Buoyant|Mythic|blue|blobs and bubbles, winking eye, tongue out
+Fuzzy|Mythic|black|scruffy scribbled fur strokes around the whole face
+Precise|Mythic|red|left half of the slot is solid red, right half is plain, two T-shaped crosshair eyes
+Spicy|Mythic|red|two big flame or petal shapes rising to the top, small V below
+Tadpole|Mythic|blue|round cute eyes with lashes, small curvy smile
+Vector|Mythic|black|one huge solid downward triangle filling the slot
+Bear|Event|black|brown bear face with round muzzle and nose
+Cobalt|Event|blue|superhero mask with a V-cut top and winged sides, smile
+Crimson|Event|red|superhero cowl with pointed ears covering the sides, smile
+Digital|Event|black|pixelated dotted eyes and dotted smile
+Festive|Event|red|small happy closed eyes, rosy cheeks, tiny smile
+Gummy|Event|black|glossy oval eyes, thick blobby smile
+Photon|Event|black|a visor of vertical bars across the eyes, V mouth
+Puppy|Event|black|dog face with a patch over one eye, nose and small smile
+Tabby|Event|black|cat face with whiskers and three stripes on the forehead
+Vicious|Event|blue|two long curved blade-like eyes, thin wide mouth
+Windy|Event|black|spiral swirl eyes, small open mouth`.split('\n').map(l => { const [n, rarity, ink, face] = l.split('|'); return [n, { rarity, ink, face }]; }));
+
+const RARITY = { Common: '#ae792f', Rare: '#dcdde4', Epic: '#f5d010', Legendary: '#4bf6e0', Mythic: '#bda4ff', Event: '#9eea6a' };
+const MUTATIONS = { 'Ability Rate': '#b8a5ed', Attack: '#e83a36', 'Convert Rate': '#feca41', 'Critical Chance': '#47cf72', Energy: '#ac8c58', 'Gather Amount': '#ceff80', 'Instant Conversion': '#f3fe1e', Movespeed: '#4fb8f0' };
+const QUEST = ['Leafy Landmines', 'Mischief Maker', 'Red Team Go!', 'Blue Team Go!', 'Explosively Cool', 'The Handsome', 'Goo Unit', 'Bubblegum Grenades'];
+
+// Every combo: name | mutation all its bees need | bees as Name*column,row (* = must be gifted, row 1 is the lowest) | effect
+const COMBOS = `Battle Momentum||Hasty1,1 Ninja1,2 Lion1,3|Haste grants +2% Bee Attack Speed per stack
+Jugglers||Bomber1,1 Puppy1,2 Bomber1,3|+1 Lob Bounce; Fetch lobs Buzz Bomb
+Detonation Team||Commander1,2 Demo2,1 Bomber2,2|+1 Max Bomb Combo Stacks
+Honey Fountain||Carpenter1,1 Stubborn2,1 Honey2,2|Honey Marks lob Honey Gift when first activated
+Colors Of The World Unite||Crimson1,2 Demo2,1 Lion2,2 Cobalt3,2|Red and Blue Pulse each lob a Colorless Pulse; +25% Pulse Pollen; +25% Instant Pulse Conversion
+Mythic Trio||Tadpole1,2 Vector2,1 Spicy3,2|+5% Mythic Bee Pollen
+Snowball Fighters||Bumble1,1 Frosty2,1 Ninja3,1|+20% chance for Blue Bomb to lob Blue Bomb
+Molotovers||Rascal1,2 Demo2,1 Demon3,2|+20% chance for Red Bomb to lob Red Bomb
+Limit Breakers||Diamond1,1 Windy1,2 Shy2,1|+1 Max Color Boost Stacks
+Locked In||Looker1,1 Photon2,1 Precise3,2|+1 Max Focus Stacks
+Flow State|Energy|Music*1,2 Commander*2,1 Looker*3,1|+10% Focus Duration
+Cat Nap||Stubborn*1,1 Exhausted*1,2 Tabby*2,2|+25% Tabby Bee Pollen; Tabby Love lobs 2 Inspires
+Malice||Demon1,2 Vicious1,3 Demon2,1|+25% Unique Instant Bomb Conversion
+Rare Squad||Brave1,1 Cool2,1 Stubborn3,1 Rad4,1 Looker5,1|+20% Rare Bee Pollen
+Epic Squad||Bubble1,1 Riley2,1 Honey3,1 Bucko4,1 Fire5,1|+20% Epic Bee Pollen
+Legendary Squad||Music1,1 Lion2,1 Baby3,1 Ninja4,1 Carpenter5,1|+20% Legendary Bee Pollen
+Basic Squad||Basic1,1 Basic2,1 Basic3,1 Basic4,1 Basic5,1|+20% Basic Bee Pollen
+Gummy Force||Commander*1,2 Precise*1,3 Bomber*2,1 Gummy*2,3|+5% Honey Per Goo; Bombs lob Globs
+The Radicals||Rad1,1 Rad1,2 Rad1,3 Riley2,2|+1 Max Red Boost Stacks
+The Non-Chalanters||Bucko1,2 Cool2,1 Cool2,2 Cool2,3|+1 Max Blue Boost Stacks
+Hot Potato||Demon*1,2 Fire*1,3 Fuzzy*2,1 Demon*2,2|Fuzz Bombs lob Inferno
+Ray Of Light||Fuzzy1,1 Photon*1,2 Fuzzy1,3|Beamstorm fully Pollinates hit flowers
+The Observed||Basic1,1 Looker1,2 Looker2,1|+10% Critical Power
+The Defenders||Brave1,2 Basic2,1 Brave2,2|+2 Rare Bee Attack
+Peekaboo||Shocked1,2 Baby2,1 Looker3,1|Baby Love lobs Buzz Bomb
+Traffic Jam||Rage1,2 Stubborn2,1 Stubborn2,2|+1 Max Rage Stacks
+Hot Air Balloon||Demon*1,1 Fire*1,2 Buoyant2,2 Fire*3,2|Balloons over Flames lob 1 Buzz Bomb every 5 seconds; x1.2 Hive Balloon Convert Rate
+The Infants||Puppy*1,1 Tadpole*1,2 Baby*1,3|+10% Baby Love Duration
+The Synthesizers||Digital1,3 Music2,1 Music2,2 Cool3,1|+20% Melody Duration
+Triangle Trap||Vector1,1 Vicious2,1 Vector2,2 Vector3,1|Enemies caught in a Triangulate are Impaled
+Pyronado||Demon1,1 Windy2,1 Fire2,2 Spicy3,1|Flames hit by Tornado lob Red Bombs
+Explosively Cool||Cool1,2 Bomber2,1 Cool3,2|+10% chance for Blue Boost to lob Buzz Bomb
+Call of The Pride||Lion1,1 Tabby2,1 Lion3,2|Scratch causes every Lion Bee to lob a Buzz Bomb+
+Tis The Season||Frosty*1,2 Frosty*2,1 Festive*2,2 Frosty*3,2|Festive Gift lobs Snowflakes (during Beesmas only)
+Wish Upon A Star||Music*1,2 Music*1,3 Music*2,1|Melody has a 25% chance to spawn a Shooting Star
+Timmy's Wish||Lion*1,1 Lion*2,1 Lion*2,2|Lion Bees have a 10% chance to spawn a Shooting Star when gathering
+Wishful Wealth||Honey*1,1 Honey*2,1 Honey*3,2|Honey Gifts spawns a Shooting Star
+Fervent Wish|Ability Rate|Fire*1,2 Spicy*1,3 Diamond*2,1 Spicy*3,2|+10% Dark Flame Pollen; Dark Flames have a 5% chance to summon a Shooting Star when spawned
+Floating Wish|Ability Rate|Tadpole*1,1 Buoyant*1,3 Bumble*2,1 Shocked*2,2|+10% Capacity; Hitting a Balloon with a Tidal Wave spawns a Shooting Star
+Leader's Wish||Carpenter*1,1 Bucko*1,2 Commander*2,2 Lion*3,1 Riley*3,2|x1.2 Tool Pollen; Every 40th Collector Swing spawns a Shooting Star
+Chubby Cheeks||Bumble*1,2 Bumble*2,1 Bumble*3,2|+25% Capacity
+Mischief Maker||Rascal1,1 Rascal1,2 Rascal2,1|+1 Lob Bounce; Defeating an enemy on a field lobs a Red Bomb
+Swift Scooper||Hasty1,3 Hasty2,1 Hasty2,2|+10% Collector Speed
+Crater Conversion||Exhausted1,1 Demo2,1 Exhausted3,1 Demo4,1|+50% Unique Instant Buzz Bomb Conversion
+Myth-O-Logy||Precise1,2 Tadpole1,3 Fuzzy2,1 Vector2,3 Buoyant3,2 Spicy3,3|x1.1 Capacity; Mythic Bees have a 5% chance to lob copies of their ability when spawning an Ability Token
+Traitor||Demon1,2 Riley2,1 Bubble3,1|Bubbles have a 10% chance to lob Red Bomb
+Cayennester||Spicy1,1 Bumble1,2 Spicy1,3|x1.1 Red Field Capacity
+Tough Crowd||Looker1,1 Commander2,1 Rage3,2|Focus has a 20% chance to lob Rage
+Microboosters||Cool1,2 Basic2,1 Rad3,2|+5% Pollen
+Bumble Buddies||Bumble1,1 Basic2,1 Bumble3,1|+10% Capacity
+Sillies||Rascal1,1 Basic2,1 Bumble3,1 Bubble3,2|+25% Capacity
+TNT Time||Bomber1,3 Bomber2,1 Demo2,2|+20% Bomb Pollen
+Red Handed||Bumble1,1 Shy1,2 Shy2,1|+20% Red Field Capacity
+Big Jug||Carpenter1,1 Bumble2,1 Bomber3,2|+20% White Field Capacity
+Flower Power||Shy*1,1 Fuzzy*1,2 Baby*2,1 Fuzzy*3,1 Shy*3,2|Blooms may summon a Shooting Star. Chance increases with Bloom level.
+Teddy Toss||Shy*1,2 Exhausted*2,1 Bear*2,2 Baby*3,2|Bear Morph lobs Inspire
+Furry Frenzy||Fuzzy1,1 Bear2,1 Lion3,1|+20% chance for Buzz Bomb to lob Buzz Bomb
+Frisbee Team||Bucko1,1 Commander2,1 Puppy3,1|+20% chance for Blue Boost to lob Buzz Bomb
+Big Snowman||Looker1,2 Frosty2,1 Frosty2,2|+20% Blue Field Capacity
+Hateful Heart||Bumble1,2 Demon2,1 Demon2,2|+20% Red Field Capacity
+Secret Assault||Ninja1,1 Ninja1,2 Ninja2,2|Ninja Bees have a 50% chance to lob Blue Bomb when gathering
+Unbelievable Bloat||Shocked1,2 Bumble2,1 Bumble2,2 Shocked3,2|+20% Capacity
+Sensei's Speed||Brave1,1 Ninja2,1 Brave3,1|+100% Brave Bee Attack Speed; +25% Brave Bee Movespeed; +2 Brave Bee Attack
+Unexpected Surprise|Critical Chance|Shy*1,2 Buoyant2,1 Shocked*3,2|+20% Capacity; Bombs have a 0.5% chance to lob Inspire
+Inciner-Hate||Demon1,1 Demon1,2 Photon1,3|+20% Unique Instant Conversion
+Soda Sippers|Convert Rate|Bubble1,2 Stubborn1,3 Fuzzy2,1|+5% Refreshing Nectar
+Pre-Workout|Attack|Fuzzy1,1 Rage2,1 Lion2,2|+5% Invigorating Nectar
+Meal Replacement|Convert Rate|Rad1,1 Honey1,2 Fuzzy2,2|+5% Satisfying Nectar
+Brilliant Blend|Ability Rate|Fuzzy1,3 Commander2,1 Diamond2,2|+5% Motivating Nectar
+Sleepy-Time Tea|Convert Rate|Baby1,3 Exhausted2,1 Fuzzy2,2|+5% Comforting Nectar
+Nectar Of The Gods|Convert Rate|Shy*1,1 Fuzzy*2,1 Shy*3,1|+5% Nectar
+King Of Fighters|Attack|Brave*1,1 Rage*1,2 Lion*1,3|+1 Bee Attack
+Red Team Go!||Rad1,2 Rascal2,1 Riley3,2|+15% Red Pollen
+Blue Team Go!||Bucko1,1 Bumble2,1 Cool3,1|+15% Blue Pollen
+The Undyed||Hasty1,2 Brave2,1 Bomber3,2|+10% White Pollen
+The Handsome||Honey1,2 Honey2,1 Honey3,1|Honey Gift has a 75% chance to lob Honey Gift
+Red Riches|Convert Rate|Diamond1,1 Diamond2,1 Riley3,2|+10% Red Pollen; +10% Honey From Tokens; Honey Gift lobs Red Boost
+Crystal Snowballs|Convert Rate|Diamond1,1 Diamond1,2 Frosty2,1|+10% Convert Rate; +10% Blue Pollen; Honey Gift lobs Blue Bomb+
+Winds Of Wealth||Honey*1,1 Windy*1,2 Diamond*1,3|Honey Gift lobs White Boost
+Hot Shot||Demon1,1 Crimson2,1 Precise3,2|+5% Critical Power; +15% Unique Instant Red Conversion
+Stuck In Our Ways||Stubborn1,2 Demo2,1 Stubborn3,1|Pollen Marks lob Buzz Bomb+ when first activated
+Popular Pupil||Cool1,1 Cool2,1 Cobalt3,2|+20% Instant Blue Bomb Conversion
+My Mixtape||Spicy1,2 Fire1,3 Music2,1|Melody has a 5% chance to lob Inferno
+Chain Of Stars||Diamond*1,1 Basic*2,1 Photon*3,1 Rad*4,1|Inspire has a 25% chance to spawn a Shooting Star
+Happy Cat||Tabby*1,2 Rascal*2,1 Fuzzy*2,2|Scratch Pollinates flowers; Scratch lobs Inspire
+Emboldening Song||Buoyant1,2 Bumble1,3 Music2,1|Melody grants +25% Capacity
+Normies||Hasty1,1 Stubborn1,2 Bomber1,3 Bumble1,4 Brave1,5|+10% Pollen; +10% Capacity
+Forest Fire||Demon1,1 Bear2,1 Fire3,1|Bear Morphs grant +25% Unique Instant Conversion; Bear Morph grants +25% Flame Pollen
+Hyper Pop|Energy|Tadpole*1,2 Stubborn*1,3 Music*2,1|+10% Bubble Pollen; Melody spawns 2 Bubbles on the field
+Melting Malice||Demon*1,2 Demon*2,1 Demon*3,2|+20% Unique Instant Conversion
+Red Buds||Riley1,1 Rad1,2 Shy1,3|Blooms lob Red Boost
+Blue Buds||Bucko1,1 Bumble1,2 Shy1,3|Blooms lob Blue Bomb+
+Buzz Buds||Shy1,3 Shocked2,1 Demo2,2|Blooms lob Buzz Bomb+
+Sip Of Life|Gather Amount|Shy*1,2 Gummy*2,1 Shy*3,2|+5% Honey Per Goo; Bees have a 10% chance to lob Inspire when sipping from Planters
+The Three Kings||Lion1,1 Lion1,2 Lion2,1|+10% Pollen; +10% Capacity
+Safari||Hasty1,2 Looker2,1 Shocked3,2 Lion4,1|+10% Pollen
+Little Legion||Stubborn1,1 Brave2,1 Hasty2,2 Bomber3,1|+1 Bee Attack
+Epic Winners||Frosty*1,1 Commander*2,1 Honey*3,1 Exhausted*4,1 Rage*5,1|Epic Bees have a 5% chance to lob Inspire when gathering
+Prairie Dogs||Looker1,1 Commander1,2 Puppy1,3|Fetch lobs Focus
+Tri-Top Triad||Bucko*1,1 Vector*2,1 Riley*3,1|Triangulates spawn a Shooting Star for every Red or Blue Boost they collect
+Courage||Brave1,2 Brave2,1 Brave2,2 Brave3,2|+4 Brave Bee Attack
+Lucky Stars||Diamond*1,2 Festive*2,1 Baby*2,2 Honey*3,2|+10% Loot Luck
+Rock Star|Critical Chance|Buoyant*1,2 Spicy*1,3 Vector*1,4 Music*2,1 Music*2,2|Melody grants +25% Super-Crit Power; Melody has a 50% chance to spawn a Shooting Star
+Baby Hate|Convert Rate|Demon1,2 Baby2,1 Demon2,2|Baby Love grants +25% Unique Instant Conversion
+Melting Point|Convert Rate|Frosty1,2 Honey2,1 Demon3,1|+20% Unique Instant Conversion
+Evapor-Hate||Cool1,1 Demon2,1 Bucko3,2|Blue Boost grants +5% Unique Instant Conversion per stack
+Fusion Bomb||Bubble1,1 Bomber2,1 Fire3,1|+20% Unique Instant Bomb Conversion; +20% Bomb Pollen
+Lickity Split||Bomber1,3 Tadpole2,2 Demo3,2 Buoyant4,1|+25% Unique Instant Bomb Conversion; Frogs lob Buzz Bomb+ when they lick a Balloon
+Demo Derby||Demo1,3 Hasty2,1 Demo2,2 Hasty2,3|Haste lobs Buzz Bomb
+Distraction||Demo1,1 Demo1,2 Looker1,3 Looker2,1|Focus lobs Buzz Bomb
+Brave Bomber||Brave1,1 Demo1,2 Demo2,1 Brave2,2|Brave Bee lobs Buzz Bomb+ when gathering
+Buzzble Buddies||Demo1,2 Bubble1,3 Bubble2,1 Demo2,2|Bubbles have a 5% chance to lob Buzz Bomb+
+Red Faction||Precise*1,1 Riley*1,2 Rad*2,2|+1 Max Red Boost Stacks
+Static Fur|Gather Amount|Lion1,1 Fuzzy2,1 Basic3,2|+25% Bee Gather Pollen; +25% Instant Bee Gather Conversion
+Quick Converters|Convert Rate|Brave1,1 Diamond1,2 Honey1,3|x1.1 Convert Rate
+Bloat Buddies||Shocked1,1 Bumble2,1 Bubble3,2|+20% Capacity
+Viscous Bee|Attack|Honey1,2 Vicious2,1 Honey3,1|+1 Blue Bee Attack; Honey Mark lobs Blue Bomb+
+Money Mark||Honey1,1 Stubborn1,2 Honey1,3|Pollen Marks lob Honey Gift when first activated
+Detonation Marks||Demo1,1 Honey1,2 Bomber2,1 Carpenter2,2|Marks lob Buzz Bomb when first activated
+The Diligent|Gather Amount|Fuzzy1,1 Demon1,2 Vector1,3|+50% Unique Instant Bee Gather Conversion
+Getting Revenge||Precise1,1 Vector1,2 Bucko2,1|+15% White Pollen; +15% Red Pollen; +5% Unique Instant Conversion; -30% Blue Pollen
+Chain Of Command||Commander*1,2 Shocked*2,1 Commander*3,1|Token Links lob Buzz Bomb
+Anger Unmanagement|Attack|Rage1,1 Looker1,2 Rage1,3|Rage grants +10% Critical Power per stack
+The Furious|Critical Chance|Precise*1,2 Rage*2,1 Rage*2,2|Rage grants +1% Super Crit Chance per stack
+Candlestack||Fire1,1 Fire1,2 Fire1,3|Bomb Combo grants +10% Flame Pollen per stack
+Better Off Alone||Diamond*1,2 Lion*2,1 Demon*3,2|+5% Pollen; +5% Red Pollen; +5% White Pollen; +5% Blue Pollen; +5% Capacity; +5% Convert Rate; +5% Convert Rate At Hive; +5% Honey At Hive; +5% Honey From Tokens; +5% Unique Instant Conversion
+Imploders||Bubble1,2 Hasty2,1 Commander2,2|+10% Bomb Pollen; +10% Bubble Pollen
+Tri-Toss||Demo1,1 Vector1,2 Commander2,1|+10% White Pollen; Buzz Bombs collected with Triangulate lob Buzz Bomb+
+Goo Unit||Honey1,1 Brave2,1 Gummy3,2|+5% Honey Per Goo; +5% Honey From Tokens
+Bounce Brigade||Buoyant1,2 Demo1,3 Bomber2,1 Precise2,2|+2 Lob Bounces; +20% Lob Pollen
+Boundary Bouncers||Rascal1,2 Carpenter2,1 Exhausted3,1|+1 Lob Field Boundary Bounce; +20% Lob Pollen
+The Pluckers||Shy*1,3 Tadpole2,1 Tadpole2,2 Stubborn*3,1|+10% Bubble Pollen; Catching a Bloom Petal spawns a Bubble on the field
+Super Rangers||Crimson*1,2 Photon*2,1 Cobalt*3,2|Photon Bee learns Colorless Pulse; Colorless Pulse lobs Red and Blue Pulse; +25% Instant Pulse Conversion
+Big Brothers||Ninja*1,2 Baby*2,1 Brave*3,1|+10% Pollen; +10% Bee Attack
+Feel The Force|Gather Amount|Lion1,1 Bomber2,1 Ninja2,2|+25% Bomb Pollen; +25% Unique Instant Bomb Conversion
+The Kindlers|Gather Amount|Shy*1,3 Carpenter*2,1 Fire*2,2|Catching a Bloom Petal has a 50% chance to spawn a Flame on the field
+Rest Azured|Gather Amount|Ninja1,1 Diamond1,2 Exhausted1,3|+10% Blue Pollen; +10% Blue Bomb Pollen; +10% Bee Energy
+Spelunky Pup||Honey1,1 Puppy2,1 Rascal3,1|Puppy Love lobs Treats
+Petals in the Wind||Fuzzy*1,1 Shy*1,2 Windy*2,2|Blooms have a 5%-75% chance to lob White Boost. Chance increases with Bloom level.
+Natural Disaster||Demo1,1 Demon2,1 Windy2,2|Tornado lobs Buzz Bombs+
+Brilliant Bombs||Demo*1,2 Bucko*2,1 Diamond*2,2|+10% Blue Pollen; +10% Bomb Pollen; Honey Gift lobs Buzz Bomb+
+Flames of Fury|Critical Chance|Spicy*1,1 Rage*2,1 Spicy*3,1|+10% Flame Pollen; Inferno lobs Rage; Rage grants +10% Flame Pollen per stack
+Bet It All On Boosts|Ability Rate|Riley*1,1 Hasty*2,1 Honey*2,2 Bucko*3,1|+3 Max Color Boost Stacks; x0.5 Color Boost duration
+Fleeting Focus|Ability Rate|Baby1,1 Looker2,1 Hasty2,2|+2 Max Focus Stacks; x0.5 Focus Duration
+The Sprinters|Ability Rate|Shy1,1 Ninja1,2 Hasty2,2|+2 Max Haste Stacks; x0.5 Haste Duration
+Tenuous Collaboration||Bucko1,2 Cool2,1 Rad2,2 Riley3,2|Color Boosts grant +1% Pollen per stack; x0.75 Color Boost Duration
+Boosted Bombs|Ability Rate|Bucko1,2 Demo2,1 Riley3,2|+10% Bomb Pollen; Buzz Bombs have a 25-75% chance to lob Red or Blue Boost at random. Chance scales with bee level.
+Balloon Barrage|Gather Amount|Bomber1,1 Buoyant2,1 Exhausted3,2|+10% Bomb Pollen; +10% Lob Pollen; Hitting a Balloon with a Tidal Wave always lobs a Buzz Bomb+
+Epic Jugglers|Ability Rate|Shocked1,1 Frosty1,2 Exhausted1,3 Commander1,4|+10% Lob Pollen; +10% Unique Lob Instant Conversion; +100% Epic Bee Ability Rate; Epic Bees lob Abilities instead of making Ability Tokens
+Gotta Go Fast|Movespeed|Hasty1,1 Ninja2,1 Lion3,2|+1% Bee Movespeed; +5% Bee Attack Speed
+Blitzkrieg Pop|Movespeed|Demo1,2 Precise1,3 Tadpole2,1 Ninja2,2 Hasty3,2|Haste lobs Buzz Bomb; Haste spawns a Bubble on the field
+Fast Fetchers|Movespeed|Hasty1,2 Puppy2,1 Demo3,1|+50% Lob Pollen; +25% Lob Speed
+Tiny Dancers|Gather Amount|Precise1,2 Baby2,1 Bomber3,1|+50% Lob Pollen; -40% Lob Size
+Rascal Traps||Rascal1,1 Shy1,2 Basic2,1|+1 Lob Field Boundary Bounce; +10% Red Bomb Pollen; Blooms lob Red Bomb
+Bluems||Basic1,2 Cool2,1 Shy2,2|Blooms lob Blue Boost
+Honey Buds||Shy1,3 Stubborn2,1 Honey2,2|+10% Honey From Tokens; Blooms lob Honey Gift
+Duping Dippers|Ability Rate|Digital1,2 Basic2,1 Shy2,2|Bees lob one of their abilities when sipping from a Planter
+Cosmic Coconuts||Looker*1,1 Fuzzy*1,2 Carpenter*1,3|Catching a Coconut has a 50% chance to spawn a Shooting Star
+Lobbing Links||Rage1,3 Exhausted2,1 Music2,2 Shocked3,3|Token Link lobs Buzz Bomb
+Blunter Gatherers|Gather Amount|Cool1,1 Fuzzy2,1 Bubble3,2|+10% Blue Pollen; +10% Bee Gather Pollen; +5% Blue Bee Attack
+Hive Hustle|Convert Rate|Honey1,2 Festive2,1 Basic2,2|x1.2 Convert Rate at Hive
+Loose Tooth|Critical Chance|Shocked1,2 Lion2,1 Lion2,2|+1 Lion Bee Attack; Lion Bee has a tiny chance to lob a Stinger when attacking (increases with bee level)
+Extra Oomphers||Ninja*1,1 Rascal*1,2 Frosty*2,1|+25% Bomb Pollen
+Liquid Gold||Diamond*1,1 Tadpole*2,1 Honey*2,2|+1 Lob Field Boundary Bounce; Golden Bubbles lob Honey Gift
+Leafy Landmines||Bomber1,1 Looker1,2 Rascal2,1|Leaves lob Buzz Bomb+
+Blue Barrage|Gather Amount|Buoyant1,1 Demo1,2 Buoyant1,3|+10% Bomb Pollen; +10% Blue Bomb Pollen; Balloons lobs Blue Bomb when hit by a Lob
+Instant Gratification|Instant Conversion|Honey*1,2 Vector*2,1 Precise*2,2 Demon*3,2|+10% White Pollen; +10% Unique Instant Conversion; +10% Honey From Instant Conversion
+Pentamarks|Gather Amount|Vector*1,1 Stubborn*1,2 Basic*2,1 Hasty*3,1 Vector*3,2|+5% Mark Ability Pollen; Catching 5 or more Marks in a Triangulate spawns a Shooting Star
+Frog's Farewell|Gather Amount|Tadpole1,1 Tadpole1,2 Tadpole2,1 Bomber2,2|+10% Bubble Pollen; +10% Bomb Pollen; Frogs lob Blue Bomb+ when they despawn; Gifted Frogs have a 5% chance to lob Inspire when they despawn
+Greyscale||Brave1,2 Vector2,1 Shy3,1|+10% White Pollen; +10% White Field Capacity; +10% Bomb Pollen
+Bullies|Attack|Rascal1,1 Baby2,1 Rascal3,1|x1.2 Bomb Pollen; +10% Unique Instant Conversion; +10% Bee Attack; -25% Baby Love Duration
+Yellow Magic Orchestra||Hasty1,2 Honey1,3 Music2,1|Melody grants +25% Honey From Tokens; Melody has a 25% chance to lob Honey Gift
+Walk On The Wild Side||Vicious*1,2 Lion*1,3 Spicy*1,4 Music*2,1 Ninja*2,2|x1.2 Capacity; Haste grants x1.05 Pollen per stack; x0.5 Haste Duration
+Forever Young|Ability Rate|Basic*1,2 Baby*2,1 Basic*2,2 Diamond*2,3 Basic*3,2|Gifted Basic Bees with Ability Rate mutations lob Inspire when gathering; x0.75 Pollen; x0.75 Inspire Duration; x0.75 Lob Size
+Boom, Boom, Boom, Boom!!||Commander*1,1 Buoyant2,1 Bomber*3,2 Demo*4,2|+10% Bomb Pollen; +10% Unique Instant Bomb Conversion; Bombs lob small copies of themselves
+Puddle Buddies||Bumble1,3 Bubble2,2 Tadpole3,2 Cool4,1|+10% Blue Field Capacity; +10% Blue Pollen
+Knock On Wood||Carpenter1,1 Commander2,1 Basic2,2|+10% Bomb Pollen; Catching a Coconut lobs a Buzz Bomb+
+Furry Friends||Tabby1,2 Bear2,1 Puppy3,2|+10% Event Bee Pollen; +10% Capacity
+Wish Upon a Mark||Stubborn*1,1 Shocked*1,2 Cool*1,3 Carpenter*1,4|+10% White Pollen; Standing in a Mark for 5 seconds spawns a Shooting Star
+Sprout Slayers|Gather Amount|Looker1,1 Riley1,2 Lion1,3|+10% Bee Gather Pollen; x2 Damage to Sprouts
+I Want My Honey And I Want It Now|Convert Rate|Honey*1,2 Stubborn*2,1 Diamond*2,2 Gummy*3,2|+10% Honey From Tokens; x1.2 Convert Rate
+Fighter Jet|Movespeed|Vector*1,4 Commander*2,1 Carpenter*2,2 Precise*2,3 Vector*3,4|+10% White Pollen; +10% White Field Capacity; +10% Unique Instant Conversion; Triangulates lob Buzz Bomb+
+Trampoline||Vector1,1 Demo1,2 Vector1,3|+1 Lob Field Boundary Bounce; +10% Triangulate Pollen; Lobs bounce off of Triangulates
+True Blue||Diamond1,2 Frosty1,3 Cool2,1 Bucko2,2 Ninja3,2 Bubble3,3|+10% Blue Pollen; +10% Blue Bomb Pollen; +10% Blue Field Capacity
+Bubblegum Grenades||Bubble1,2 Stubborn*2,1 Gummy2,2 Demo3,2|+5% Honey Per Goo; Bubbles popped over Goo use it up to collect more pollen, lob a Buzz Bomb+ and damage nearby enemies
+Degunkulation|Ability Rate|Vector*1,2 Vector*1,3 Honey*2,1|+10% White Pollen; Triangulates consume Goo to gain between x1.1-x2 Pollen
+On The Mark||Carpenter*1,1 Carpenter*2,1 Fuzzy*3,2|Hitting a Mark with a Petal Shuriken, Gummyball, or Tidal Wave lobs Buzz Bomb
+The Accelerators||Rad*1,2 Hasty*2,1 Cool*3,2|Color Boosts grant an additional 10% Pollen of their color per stack; x0.5 Color Boost Duration
+Fleeting Tune||Hasty1,2 Exhausted1,3 Music2,1|Melody grants an additional +50% Critical Power; x0.5 Melody Duration
+The Overclockers||Hasty*1,1 Digital*1,2 Ninja*1,3|x2 Duped Ability Pollen; +50% Unique Instant Duped Ability Conversion; x0.5 Duped Ability Token Duration
+Aphid Hunters||Looker1,1 Lion1,2 Commander2,1|+5% Bee Attack; x2 Damage to Aphids; Aphids drop a Stinger
+White Out|Instant Conversion|Vector1,2 Fuzzy2,1 Bomber3,1|+20% Unique Instant Triangulate Conversion; +20% Unique Instant Bomb Conversion; Catching a lobbed Bomb has a 5% chance to lob White Boost
+Out Of Reach||Shocked*1,1 Exhausted*1,2 Rage*2,2|+25% Lob Pollen; Token Link no longer collects Tokens; Token Link lobs Buzz Bomb+ twice
+Fertile Fields|Gather Amount|Basic1,1 Bear2,1 Festive3,2 Fuzzy4,2|+1 Max Field Boost Stacks
+Double Time||Stubborn*1,2 Looker*2,1 Digital*2,2|All Ability Tokens have a 10% chance to lob copies of themselves; x0.5 Ability Token Lifespan
+Reaction Time||Looker*1,2 Stubborn*2,1 Bucko*2,2 Hasty*3,2|x1.25 Capacity; x0.5 Ability Token Lifespan
+Shuriken Shards||Ninja*1,1 Bubble*2,1 Ninja*3,2|Popping a Bubble with a Petal Shuriken or Tidal Wave lobs a Blue Bomb
+The Main Event||Gummy1,2 Tabby1,3 Bear2,1 Photon2,3 Festive3,2 Puppy3,3|x1.05 Event Bee Pollen; x1.05 Bee Gather Pollen; x1.05 Capacity; x1.05 Convert Rate
+Bleached Boosters||Lion*1,2 Bomber*1,3 Fuzzy*2,1 Baby*2,2 Carpenter*3,2|x1.05 White Pollen; x1.05 Bomb Pollen; x1.05 Coconut Field Pollen
+Culling Polygons|Energy|Spicy1,1 Vector2,1 Bubble3,1|+20% Triangulate Pollen; Every Flame or Bubble caught in a Triangulate is consumed to lob a Buzz Bomb+
+Lobflation||Buoyant1,1 Honey1,2 Buoyant2,2|+10% Capacity; +25% Lob Size
+Cool Catchers||Puppy1,1 Cool2,1 Frosty2,2|+1 Lob Bounce; +10% Lob Size; -10% Lob Speed
+Dazzling Drain||Buoyant*1,3 Diamond*2,2 Vector*3,2 Diamond*4,1|x1.05 Convert Rate; Diamond Drain lobs 3 Blue Bomb+; Diamond Drain lobs 3 Buzz Bomb+; Diamond Drain lobs 3 Inspires
+Fleeting Marks|Movespeed|Carpenter*1,2 Precise*2,1 Hasty*3,2 Vector*3,3|+2 Max Pollen Mark Stacks; +2 Max Honey Mark Stacks; x0.75 Pollen Mark Duration; x0.75 Honey Mark Duration`.split('\n').map((l, id) => {
+  const [name, mut, bees, effect] = l.split('|');
+  return { id, name, mut, effect: effect.split('; '), quest: QUEST.includes(name),
+    slots: bees.split(' ').map(s => { const m = s.match(/^([A-Za-z]+)(\*?)(\d),(\d)$/); return { b: m[1], g: !!m[2], c: +m[3], r: +m[4] }; }) };
+});
+</script>
+<script>
+// The hive is an array of 50 slots, index (row-1)*5 + (column-1), row 1 at the bottom.
+// A filled slot is { b: bee name, g: gifted, m: mutation or '' }, an empty one is null.
+const upOf = (c, r) => c % 2 ? 2 * r : 2 * r + 1;            // columns 2 and 4 sit half a slot higher
+const slotAt = (c, u) => { if (c < 1 || c > 5) return -1; const r = (c % 2 ? u : u - 1) / 2; return Number.isInteger(r) && r >= 1 && r <= 10 ? (r - 1) * 5 + c - 1 : -1; };
+const fits = (bee, q) => !!bee && bee.b === q.b && (!q.g || bee.g) && (!q.m || bee.m === q.m);
+const needs = c => c.slots.map(s => ({ b: s.b, g: s.g, m: c.mut }));
+
+function placements(hive, c) {
+  const f = c.slots[0], out = [];
+  for (let i = 0; i < 50; i++) {
+    const dc = i % 5 + 1 - f.c, du = upOf(i % 5 + 1, (i / 5 | 0) + 1) - upOf(f.c, f.r);
+    const cells = c.slots.map(s => slotAt(s.c + dc, upOf(s.c, s.r) + du));
+    if (cells.every(x => x >= 0 && hive[x])) out.push(cells);
+  }
+  return out;
+}
+
+// Gives each need its own bee. Needs with a position keep the bee already there when they can.
+function match(hive, qs) {
+  const owner = new Map(), got = qs.map(() => -1);
+  qs.forEach((q, k) => { if (q.at >= 0 && fits(hive[q.at], q)) { got[k] = q.at; owner.set(q.at, k); } });
+  const go = (k, seen) => {
+    for (let i = 0; i < 50; i++) {
+      if (seen.has(i) || !fits(hive[i], qs[k])) continue;
+      seen.add(i);
+      if (!owner.has(i) || go(owner.get(i), seen)) { owner.set(i, k); got[k] = i; return true; }
+    }
+    return false;
+  };
+  qs.forEach((q, k) => { if (got[k] < 0) go(k, new Set()); });
+  return got;
+}
+const enough = (hive, list) => match(hive, list.flatMap(needs)).every(x => x >= 0);
+
+function activeCombos(hive) {
+  const used = new Set(), out = [];
+  for (const c of COMBOS) {
+    const q = needs(c);
+    const cells = placements(hive, c).find(p => p.every((x, k) => !used.has(x) && fits(hive[x], q[k])));
+    if (cells) { cells.forEach(x => used.add(x)); out.push({ c, cells }); }
+  }
+  return out;
+}
+
+// Turns placed combos into the swaps that build them.
+function swapsFor(hive, placed) {
+  const qs = placed.flatMap(p => needs(p.c).map((q, k) => ({ ...q, at: p.cells[k] })));
+  const got = match(hive, qs);
+  if (got.some(x => x < 0)) return null;
+  const at = hive.map((_, i) => i), loc = hive.map((_, i) => i), after = hive.slice(), steps = [];
+  const todo = qs.map((q, k) => ({ to: q.at, bee: got[k] })), want = new Map(todo.map(t => [t.bee, t.to]));
+  const swap = (x, y) => { steps.push({ x, y, a: after[x], b: after[y] }); [after[x], after[y]] = [after[y], after[x]]; [at[x], at[y]] = [at[y], at[x]]; loc[at[x]] = x; loc[at[y]] = y; };
+  for (const t of todo) if (loc[t.bee] !== t.to && want.get(at[t.to]) === loc[t.bee]) swap(t.to, loc[t.bee]);
+  for (const t of todo) if (loc[t.bee] !== t.to) swap(t.to, loc[t.bee]);
+  return { steps, after, placed };
+}
+
+// Finds a spot for every combo in the list with as few swaps as it can in the time given.
+function layout(hive, list, ms = 400, seed = null) {
+  if (!enough(hive, list)) return { error: 'bees' };
+  const opts = list.map(c => { const q = needs(c); return { c, ps: placements(hive, c).map(cells => ({ cells, miss: cells.filter((x, k) => !fits(hive[x], q[k])).length })).sort((a, b) => a.miss - b.miss) }; });
+  let best = seed ? swapsFor(hive, seed) : null;
+  const end = performance.now() + ms, used = new Uint8Array(50), placed = [];
+  const go = (left, miss) => {
+    if (performance.now() > end || (best && Math.ceil(miss / 2) >= best.steps.length)) return;
+    if (!left.length) { const s = swapsFor(hive, placed.slice()); if (s && (!best || s.steps.length < best.steps.length)) best = s; return; }
+    let pick = null;
+    for (const o of left) { const ps = o.ps.filter(p => p.cells.every(x => !used[x])); if (!ps.length) return; if (!pick || ps.length < pick.ps.length) pick = { o, ps }; }
+    const rest = left.filter(o => o !== pick.o);
+    for (const p of pick.ps) {
+      p.cells.forEach(x => used[x] = 1); placed.push({ c: pick.o.c, cells: p.cells });
+      go(rest, miss + p.miss);
+      placed.pop(); p.cells.forEach(x => used[x] = 0);
+    }
+  };
+  go(opts, 0);
+  return best || { error: 'space' };
+}
+
+// Tries many random packings and keeps the one with the most combos, then the fewest swaps.
+function fitMost(hive, must, pool, limit = 99, ms = 1500) {
+  const end = performance.now() + ms, base = layout(hive, must, 300);
+  if (base.error) return base;
+  const cand = pool.filter(c => !must.includes(c)).map(c => { const q = needs(c); return { c, ps: placements(hive, c).map(cells => ({ cells, miss: cells.filter((x, k) => !fits(hive[x], q[k])).length })) }; });
+  let best = base;
+  while (performance.now() < end) {
+    const used = new Uint8Array(50), placed = base.placed.slice(), list = must.slice();
+    placed.forEach(p => p.cells.forEach(x => used[x] = 1));
+    const order = cand.map(o => ({ o, k: o.c.slots.length + Math.random() * 2.5 })).sort((a, b) => a.k - b.k);
+    for (const { o } of order) {
+      let pick = null, low = 1e9;
+      for (const p of o.ps) {
+        if (p.cells.some(x => used[x])) continue;
+        const v = p.miss * (limit < 99 ? 4 : 1.2) + (p.cells.reduce((s, x) => s + (x / 5 | 0), 0) / p.cells.length) * .35 + Math.random();
+        if (v < low) { low = v; pick = p; }
+      }
+      if (!pick || !enough(hive, [...list, o.c])) continue;
+      if (limit < 99) { const t = swapsFor(hive, [...placed, { c: o.c, cells: pick.cells }]); if (!t || t.steps.length > limit) continue; }
+      list.push(o.c); placed.push({ c: o.c, cells: pick.cells }); pick.cells.forEach(x => used[x] = 1);
+    }
+    if (placed.length < best.placed.length) continue;
+    const s = swapsFor(hive, placed);
+    if (s && (placed.length > best.placed.length || s.steps.length < best.steps.length)) best = s;
+  }
+  return layout(hive, best.placed.map(p => p.c), 500, best.placed);
+}
+
+// What stands between this hive and a combo.
+function check(hive, c) {
+  const qs = needs(c), got = match(hive, qs), used = new Set(got.filter(x => x >= 0)), lack = [];
+  qs.forEach((q, k) => {
+    if (got[k] >= 0) return;
+    const spare = hive.map((b, i) => i).filter(i => hive[i] && !used.has(i) && hive[i].b === q.b);
+    const score = i => (q.g && !hive[i].g ? 1 : 0) + (q.m && hive[i].m !== q.m ? 1 : 0);
+    if (!spare.length) return lack.push(`a ${q.g ? 'gifted ' : ''}${q.b} Bee${q.m ? ` with ${q.m}` : ''}`);
+    const i = spare.sort((a, b) => score(a) - score(b))[0], w = []; used.add(i);
+    if (q.g && !hive[i].g) w.push('gifted'); if (q.m && hive[i].m !== q.m) w.push(`${q.m} mutation`);
+    lack.push(`${q.b} Bee: ${w.join(' and ')}`);
+  });
+  if (lack.length) return { lack };
+  let best = null;
+  for (const cells of placements(hive, c)) { const s = swapsFor(hive, [{ c, cells }]); if (s && (!best || s.steps.length < best.steps.length)) best = s; }
+  return best ? { lack, swaps: best.steps.length } : { lack: ['more filled slots'] };
+}
+if (typeof module !== 'undefined') module.exports = { upOf, slotAt, placements, match, activeCombos, swapsFor, layout, fitMost, check, enough };
+</script>
+
+<script>{
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), KEY = 'hive-combo-finder-1';
+const EFF = [['', 'Any effect'], ['pollen', 'Pollen'], ['blue', 'Blue'], ['red', 'Red'], ['white', 'White'], ['capacity', 'Capacity'], ['conver', 'Conversion'], ['bomb', 'Bombs'], ['shooting star', 'Shooting Stars'], ['inspire', 'Inspire'], ['nectar', 'Nectar'], ['attack', 'Attack']];
+const SAMPLE = `Vector* Hasty Shocked* Lion Vector Stubborn Bomber* Basic* Fuzzy Music* Honey Cool Brave Demo Bumble Bubble* Bucko Rad Riley* Shy Frosty Ninja* Commander Exhausted Rage Looker Spicy* Tabby* Baby Carpenter Diamond* Bomber Rascal Demon* Tadpole Buoyant* Precise Photon* Bumble Bubble Honey* Cool* Brave Fire Demon Puppy* Diamond Bomber* Basic Spicy`;
+const parse = t => t.split(' ').map(x => ({ b: x.replace('*', ''), g: x.endsWith('*'), m: '' }));
+let st = { hive: parse(SAMPLE), sample: true, plan: [], tab: 'can', view: 'now', q: '', eff: '', quest: false, max: 99, unsure: [] };
+let res = null, stat = [], act = [], editing = -1;
+
+
+// --- drawing ---
+const hex = (x, y, r) => [0, 1, 2, 3, 4, 5].map(k => `${(x + r * Math.cos(k * Math.PI / 3)).toFixed(1)},${(y + r * Math.sin(k * Math.PI / 3)).toFixed(1)}`).join(' ');
+const star = (x, y, r) => Array.from({ length: 10 }, (_, k) => { const a = k * Math.PI / 5 - Math.PI / 2, q = k % 2 ? r * .45 : r; return `${(x + q * Math.cos(a)).toFixed(1)},${(y + q * Math.sin(a)).toFixed(1)}`; }).join(' ');
+const pos = (c, r, R) => [(c - 1) * 1.5 * R, -upOf(c, r) * R * .866];
+const cell = (x, y, R, b, g, m) => `<polygon class="o" points="${hex(x, y, R)}" fill="#b87400" stroke="#5c3900" stroke-width="2"/>` + (b ? `<polygon points="${hex(x, y, R * .87)}" fill="${g ? '#fff04a' : '#b87400'}"/><polygon points="${hex(x, y, R * .76)}" fill="${RARITY[BEES[b].rarity]}"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-size="16" font-weight="600" fill="#2b1a05"${b.length > 8 ? ` textLength="${R * 1.42}" lengthAdjust="spacingAndGlyphs"` : ''}>${b}</text>` + (g ? `<polygon points="${star(x, y - R * .47, 10)}" fill="#fff04a" stroke="#2b1a05" stroke-width="1.8"/>` : '') + (m ? `<circle cx="${x}" cy="${y + R * .47}" r="7" fill="${MUTATIONS[m]}" stroke="#2b1a05" stroke-width="1.8"/>` : '') : `<polygon points="${hex(x, y, R * .8)}" fill="#5c3900"/>`);
+const COL = ['#0f63b5', '#c2185b', '#0a7a4b', '#7b2cbf', '#c43d00', '#00798c', '#8a1c1c', '#3d3d9e'];
+
+function drawHive() {
+  const R = 50, after = st.view === 'after' && res, h = after ? res.after : st.hive, groups = after ? res.placed : act.map(a => ({ c: a.c, cells: a.cells }));
+  let o = '';
+  h.forEach((b, i) => { const c = i % 5 + 1, r = (i / 5 | 0) + 1, [x, y] = pos(c, r, R);
+    o += `<g tabindex="0" role="button" data-i="${i}" aria-label="Column ${c}, row ${r}: ${b ? (b.g ? 'gifted ' : '') + b.b + (b.m ? ', ' + b.m : '') : 'empty'}">${cell(x, y, R - 1, b && b.b, b && b.g, b && b.m)}${!after && st.unsure.includes(i) ? `<circle cx="${x + 30}" cy="${y - 22}" r="11" fill="#c2185b"/><text x="${x + 30}" y="${y - 16}" text-anchor="middle" font-size="17" font-weight="600" fill="#fff">?</text>` : ''}</g>`; });
+  groups.forEach((p, k) => { const S = new Set(p.cells);
+    p.cells.forEach(i => { const c = i % 5 + 1, r = (i / 5 | 0) + 1, u = upOf(c, r), [x, y] = pos(c, r, R);
+      [[1, -1], [0, -2], [-1, -1], [-1, 1], [0, 2], [1, 1]].forEach(([dc, du], e) => { if (S.has(slotAt(c + dc, u + du))) return;
+        const a = e * Math.PI / 3, v = t => [(x + 47 * Math.cos(t)).toFixed(1), (y + 47 * Math.sin(t)).toFixed(1)], [x1, y1] = v(a), [x2, y2] = v(a + Math.PI / 3);
+        o += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${COL[k % 8]}" stroke-width="7" stroke-linecap="round" pointer-events="none"/>`; }); }); });
+  $('hive').setAttribute('viewBox', `-53 ${-21 * 43.3 - 46} 406 ${19 * 43.3 + 92}`); $('hive').innerHTML = o;
+}
+function shape(c) {
+  const R = 44, P = c.slots.map(s => pos(s.c, s.r, R)), X = P.map(p => p[0]), Y = P.map(p => p[1]), x0 = Math.min(...X) - 48, y0 = Math.min(...Y) - 42;
+  const w = Math.max(...X) + 48 - x0, h = Math.max(...Y) + 42 - y0;
+  return `<svg viewBox="${x0} ${y0} ${w} ${h}" width="${(w * .82).toFixed()}" role="img" aria-label="Shape of ${esc(c.name)}">${c.slots.map((s, k) => cell(...P[k], R - 1, s.b, s.g, c.mut)).join('')}</svg>`;
+}
+
+// --- results ---
+function recount() { act = activeCombos(st.hive); const on = new Set(act.map(a => a.c.id)); stat = COMBOS.map(c => on.has(c.id) ? { lack: [], swaps: 0, on: true } : check(st.hive, c)); }
+const inTab = (t, s) => t === 'all' || (t === 'on' ? s.on : t === 'can' ? !s.on && !s.lack.length : s.lack.length === 1);
+function drawList() {
+  const names = [['can', 'Can build now'], ['on', 'Already on'], ['near', 'One bee off'], ['all', 'All']];
+  $('tabs').innerHTML = names.map(([t, n]) => `<button type="button" data-t="${t}" aria-pressed="${st.tab === t}">${n} (${stat.filter(s => inTab(t, s)).length})</button>`).join('');
+  const q = st.q.trim().toLowerCase(), L = COMBOS.filter(c => { const fx = c.effect.join(' ').toLowerCase(); return inTab(st.tab, stat[c.id]) && (!st.quest || c.quest) && (!st.eff || fx.includes(st.eff)) && (!q || `${c.name} ${c.mut} ${c.slots.map(s => s.b).join(' ')} ${fx}`.toLowerCase().includes(q)); })
+    .sort((a, b) => stat[a.id].lack.length - stat[b.id].lack.length || (stat[a.id].swaps || 0) - (stat[b.id].swaps || 0));
+  $('list').innerHTML = L.map(c => { const s = stat[c.id], p = st.plan.includes(c.id);
+    return `<article class="card${s.on ? ' on' : ''}"><h3>${esc(c.name)}</h3>${shape(c)}${c.mut || c.quest ? `<div class="row">${c.mut ? `<span class="tag">All need ${c.mut}</span>` : ''}${c.quest ? '<span class="tag">Beesmas quest</span>' : ''}</div>` : ''}<ul>${c.effect.map(e => `<li>${esc(e)}</li>`).join('')}</ul><div class="foot"><span>${s.on ? 'Already on' : s.lack.length ? 'Needs ' + esc(s.lack.join(', ')) : s.swaps + (s.swaps === 1 ? ' swap' : ' swaps')}</span>${s.lack.length ? '' : `<button class="b${p ? '' : ' p'}" type="button" data-c="${c.id}">${p ? 'Remove' : 'Add to plan'}</button>`}</div></article>`; }).join('') || `<p>${st.tab === 'can' ? 'Nothing to build with these bees and filters. Try "One bee off".' : 'No combos match.'}</p>`;
+}
+function drawTally() {
+  const n = {}; st.hive.forEach(b => { if (b) { n[b.b] ??= [0, 0]; n[b.b][0]++; if (b.g) n[b.b][1]++; } });
+  const all = st.hive.filter(Boolean), order = Object.keys(RARITY);
+  $('sum').textContent = `${all.length} bees, ${all.filter(b => b.g).length} gifted, ${Object.keys(n).length} kinds`;
+  $('tally').innerHTML = Object.keys(n).sort((a, b) => order.indexOf(BEES[b].rarity) - order.indexOf(BEES[a].rarity) || n[b][0] - n[a][0]).map(k => `<div><i style="background:${RARITY[BEES[k].rarity]}" title="${BEES[k].rarity}"></i>${k}${n[k][1] ? `<small>${n[k][1]} gifted</small>` : ''}<b>${n[k][0]}</b></div>`).join('');
+}
+const where = i => `column ${i % 5 + 1}, row ${(i / 5 | 0) + 1}`;
+function drawPlan(msg) {
+  const has = res && st.plan.length; $('view').hidden = !has; if (!has) st.view = 'now';
+  $('view').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st.view));
+  $('plan').textContent = msg || (has ? `${st.plan.length} combo${st.plan.length > 1 ? 's' : ''} at once, ${res.steps.length ? `${res.steps.length} Slot-Swapper${res.steps.length > 1 ? 's' : ''}. Rows count up from the bottom.` : 'no swaps needed.'}` : 'Add combos from the list, or let the finder pack in as many as it can.');
+  $('picked').innerHTML = st.plan.map(i => `<button class="chip" type="button" data-c="${i}" aria-label="Remove ${esc(COMBOS[i].name)}">${esc(COMBOS[i].name)} ×</button>`).join('');
+  $('steps').innerHTML = has ? res.steps.map(s => `<li>Swap <b>${s.a.b}</b> (${where(s.x)}) with <b>${s.b.b}</b> (${where(s.y)})</li>`).join('') : '';
+  $('done').hidden = !(has && res.steps.length);
+}
+function drawNote() { $('wipe').hidden = !st.sample; const u = st.unsure.length; $('note').textContent = st.sample ? 'This is a sample hive. Clear it and tap slots to enter yours, or import a hive string, to replace it.' : u ? `${u} slot${u > 1 ? 's' : ''} marked ? may be wrong. Tap to check.` : !st.hive.some(Boolean) ? 'Your hive is empty. Tap a slot to add a bee, or import a hive string.' : 'Your hive. Check it against the game before spending Slot-Swappers.'; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} }
+function draw(msg) { drawNote(); drawPlan(msg); drawHive(); drawList(); drawTally(); save(); }
+function hiveChanged() { recount(); st.plan = act.map(a => a.c.id); res = st.plan.length ? layout(st.hive, act.map(a => a.c), 100, act) : null; st.view = 'now'; draw(); }
+function toggle(id) {
+  if (st.plan.includes(id)) { st.plan = st.plan.filter(x => x !== id); const keep = res.placed.filter(p => p.c.id !== id); res = st.plan.length ? layout(st.hive, st.plan.map(i => COMBOS[i]), 300, keep) : null; return draw(); }
+  const r = layout(st.hive, [...st.plan, id].map(i => COMBOS[i]), 700), n = COMBOS[id].name;
+  if (r.error) return draw(r.error === 'bees' ? `${n} needs a bee that another combo in the plan is using. Remove one to make room.` : `No space found for ${n} beside the other combos in the plan. Remove one to make room.`);
+  st.plan.push(id); res = r; st.view = 'after'; draw();
+}
+
+// --- events ---
+$('eff').innerHTML = EFF.map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+$('eb').innerHTML = '<option value="">Empty slot</option>' + Object.keys(BEES).sort().map(b => `<option>${b}</option>`).join(''); $('em').innerHTML = '<option value="">None</option>' + Object.keys(MUTATIONS).map(m => `<option>${m}</option>`).join('');
+function edit(i) { if (st.view === 'after') { st.view = 'now'; draw(); } editing = i; const b = st.hive[i]; $('et').textContent = 'C' + where(i).slice(1); $('eb').value = b ? b.b : ''; $('eg').checked = !!b && b.g; $('em').value = b ? b.m : ''; $('ed').returnValue = ''; $('ed').showModal(); }
+$('hive').onclick = e => { const g = e.target.closest('g'); if (g) edit(+g.dataset.i); }; $('hive').onkeydown = e => { const g = e.target.closest('g'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); edit(+g.dataset.i); } };
+$('ed').addEventListener('close', () => { if ($('ed').returnValue !== 'ok') return; const b = $('eb').value; st.hive[editing] = b ? { b, g: $('eg').checked, m: $('em').value } : null; st.sample = false; st.unsure = st.unsure.filter(x => x !== editing); hiveChanged(); });
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { st.tab = b.dataset.t; drawList(); save(); } };
+$('q').oninput = e => { st.q = e.target.value; drawList(); save(); }; $('eff').onchange = e => { st.eff = e.target.value; drawList(); save(); }; $('quest').onchange = e => { st.quest = e.target.checked; drawList(); save(); };
+$('list').onclick = $('picked').onclick = e => { const b = e.target.closest('[data-c]'); if (b) toggle(+b.dataset.c); };
+$('view').onclick = e => { const b = e.target.closest('button'); if (b) { st.view = b.dataset.v; drawPlan(); drawHive(); save(); } };
+// Hive string: HIVE1: then the slots from the bottom row up, left to right, split by commas. ! = gifted, -XX = mutation, nothing = empty slot.
+const MC = { AR: 'Ability Rate', AT: 'Attack', CR: 'Convert Rate', CC: 'Critical Chance', EN: 'Energy', GA: 'Gather Amount', IC: 'Instant Conversion', MS: 'Movespeed' };
+const toText = h => 'HIVE1:' + h.map(b => b ? b.b + (b.g ? '!' : '') + (b.m ? '-' + Object.keys(MC).find(k => MC[k] === b.m) : '') : '').join(',').replace(/,+$/, '');
+function fromText(t) {
+  const m = t.replace(/[\s`]/g, '').match(/^HIVE1:(.*)$/i); if (!m) throw 'That is not a hive string. It should start with HIVE1:';
+  const parts = m[1].split(','); if (parts.length > 50) throw 'That string has more than 50 slots.';
+  const names = Object.fromEntries(Object.keys(BEES).map(b => [b.toLowerCase(), b])), hive = Array(50).fill(null);
+  parts.forEach((p, i) => { if (!p) return; const q = p.match(/^([a-z]+)(!?)(?:-([a-z]{2}))?$/i), b = q && names[q[1].toLowerCase()], mu = q && q[3] ? MC[q[3].toUpperCase()] : ''; if (!b || mu === undefined) throw `Slot ${i + 1} can't be read: "${p.slice(0, 30)}"`; hive[i] = { b, g: !!q[2], m: mu }; });
+  if (!hive.some(Boolean)) throw 'That string has no bees in it.';
+  return hive;
+}
+let mode = '';
+function io(m) { mode = m; const x = m === 'export'; $('iot').textContent = x ? 'Export hive' : 'Import hive'; $('ioh').textContent = x ? 'Copy this string to save or share your hive.' : 'Paste a hive string. It replaces the hive shown now.'; $('ios').value = x ? toText(st.hive) : ''; $('ios').readOnly = x; $('iog').textContent = x ? 'Copy' : 'Import'; $('ioe').textContent = ''; $('io').showModal(); $('ios').focus(); if (x) $('ios').select(); }
+$('exp').onclick = () => io('export'); $('imp').onclick = () => io('import');
+$('iog').onclick = async () => {
+  if (mode === 'export') { $('ios').select(); try { await navigator.clipboard.writeText($('ios').value); $('ioe').textContent = 'Copied.'; } catch { $('ioe').textContent = 'Press Ctrl+C to copy the selected text.'; } return; }
+  try { const hive = fromText($('ios').value); st = { ...st, hive, sample: false, unsure: [], view: 'now' }; $('io').close(); hiveChanged(); $('msg').textContent = `Imported ${hive.filter(Boolean).length} bees.`; } catch (e) { $('ioe').textContent = typeof e === 'string' ? e : 'That string could not be read.'; }
+};
+$('wipe').onclick = () => { st = { ...st, hive: Array(50).fill(null), sample: false, unsure: [] }; hiveChanged(); };
+$('max').onchange = e => { st.max = +e.target.value; save(); };
+$('clear').onclick = () => { st.plan = []; res = null; draw(); };
+$('most').onclick = () => { $('plan').textContent = 'Trying layouts…'; $('most').disabled = true; setTimeout(() => { const r = fitMost(st.hive, st.plan.map(i => COMBOS[i]), COMBOS.filter(c => !stat[c.id].lack.length), st.max); if (!r.error && r.placed.length) { res = r; st.plan = r.placed.map(p => p.c.id); st.view = 'after'; } $('most').disabled = false; draw(r.placed && r.placed.length ? '' : 'No combos fit with these bees and that many swaps.'); }, 40); };
+$('done').onclick = () => { st.hive = res.after; st.unsure = []; hiveChanged(); };
+
+function start(d) {
+  if (!d || !d.hive) try { d = JSON.parse(localStorage.getItem(KEY)); } catch {}
+  if (d && Array.isArray(d.hive) && d.hive.length === 50) st = { ...st, ...d };
+  $('q').value = st.q; $('eff').value = st.eff; $('quest').checked = st.quest; $('max').value = st.max; recount();
+  if (d && st.plan.length) { const r = layout(st.hive, st.plan.map(i => COMBOS[i]), 500, null); if (r.error) { st.plan = []; res = null; } else res = r; draw(); } else hiveChanged();
+}
+const hot = window.claude?.hot; hot?.snapshot?.(() => st); hot?.ready ? hot.ready(start) : start(hot?.data);
+}</script></body></html>
